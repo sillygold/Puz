@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>UI 파괴 퍼즐 프로토타입 (5 Stages)</title>
+<style>
+  :root {
+    --bg: #12141a;
+    --surface: #1e222d;
+    --surface-2: #2a3040;
+    --text: #f3f5f8;
+    --muted: #8b95a8;
+    --accent: #5b8cff;
+    --accent-2: #34d399;
+    --danger: #ff5c77;
+    --warn: #fbbf24;
+    --border: rgba(255,255,255,0.1);
+  }
+  .light-mode {
+    --bg: #f4f6fa;
+    --surface: #ffffff;
+    --surface-2: #e6ebf2;
+    --text: #151922;
+    --muted: #5a6577;
+    --border: rgba(0,0,0,0.1);
+  }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #08090d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    overflow: hidden;
+  }
+  #phone {
+    position: relative;
+    width: min(100vw, 405px);
+    height: min(100vh, 720px);
+    aspect-ratio: 9 / 16;
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 28px;
+    border: 2px solid #2b3040;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.25s, color 0.25s;
+  }
+  @media (max-width: 440px) {
+    #phone {
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+    }
+  }
+
+  /* 상단 UI 바 */
+  .topbar {
+    position: relative;
+    z-index: 20;
+    height: 58px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.25s;
+  }
+  .stage-badge {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: var(--accent);
+  }
+  .score-bar {
+    font-size: 14px;
+    font-weight: 800;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    cursor: grab;
+    touch-action: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.12s;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 900;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+  }
+  .icon-btn:active, .score-bar:active {
+    cursor: grabbing;
+  }
+
+  /* 스테이지 영역 */
+  #stage-area {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+  }
+  .prompt {
+    position: relative;
+    z-index: 5;
+    text-align: center;
+    padding: 14px 16px 8px;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .prompt small {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  /* 하단 테스트 네비게이션 */
+  .bottombar {
+    position: relative;
+    z-index: 20;
+    height: 46px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .nav-pills {
+    display: flex;
+    gap: 4px;
+  }
+  .pill {
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pill.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* 드래그/힌트 애니메이션 */
+  .detached {
+    position: fixed !important;
+    z-index: 999 !important;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.45) !important;
+    transform: scale(1.06);
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-4deg); }
+    75% { transform: rotate(4deg); }
+  }
+  .hint-wiggle {
+    animation: wiggle 0.55s infinite;
+    box-shadow: 0 0 0 2px var(--warn) !important;
+  }
+
+  /* 클리어 오버레이 */
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8,10,16,0.78);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+  }
+  #overlay.show { display: flex; }
+  #overlay h2 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    color: var(--accent-2);
+  }
+  #overlay p {
+    margin: 0 0 20px;
+    font-size: 14px;
+    color: #d4dbe8;
+  }
+  .btn-primary {
+    padding: 12px 24px;
+    border-radius: 12px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  /* Stage 1 */
+  .grid-5 {
+    width: 240px;
+    height: 240px;
+    margin: 26px auto 18px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .cell {
+    background: var(--surface-2);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    transition: transform 0.2s, background 0.2s;
+  }
+  .cell.filled {
+    background: #4f6ef7;
+    border-color: rgba(255,255,255,0.25);
+  }
+  .cell.target-hole {
+    background: rgba(251, 191, 36, 0.14);
+    border: 2px dashed rgba(251, 191, 36, 0.65);
+  }
+  .cell.cleared {
+    background: var(--accent-2);
+    transform: scale(0.05);
+  }
+  .fake-tray {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 20px;
+  }
+  .weird-piece {
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Stage 2 */
+  .safe-box {
+    width: 170px;
+    height: 118px;
+    margin: 195px auto 0;
+    border-radius: 16px;
+    background: #3a4152;
+    border: 3px solid #6b768f;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .safe-hp {
+    font-size: 12px;
+    color: var(--warn);
+    margin-top: 6px;
+  }
+  .dmg-pop {
+    position: absolute;
+    color: var(--danger);
+    font-weight: 900;
+    font-size: 16px;
+    pointer-events: none;
+    animation: floatUp 0.6s forwards;
+  }
+  @keyframes floatUp {
+    to { transform: translateY(-34px); opacity: 0; }
+  }
+
+  /* Stage 3 */
+  .timer-box {
+    margin: 24px auto 18px;
+    padding: 16px;
+    width: 280px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+  .timer-digits {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 42px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+  .dot-drag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 44px;
+    border-radius: 8px;
+    color: var(--warn);
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px dashed rgba(251, 191, 36, 0.5);
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  .btn-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    width: 260px;
+    margin: 18px auto 0;
+  }
+  .num-btn {
+    height: 58px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .num-btn.done {
+    background: var(--accent-2);
+    color: #0b1912;
+  }
+
+  /* Stage 4 */
+  .dark-arena {
+    position: relative;
+    width: 310px;
+    height: 290px;
+    margin: 18px auto 0;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .mode-bridge {
+    position: absolute;
+    height: 42px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .dark-only {
+    background: #ffffff;
+    color: #111;
+    border: 2px solid #dfe5f0;
+  }
+  .light-only {
+    background: #141821;
+    color: #fff;
+    border: 2px solid #2b3242;
+  }
+  .goal-flag {
+    position: absolute;
+    right: 16px;
+    top: 20px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--accent-2);
+    color: #0b1912;
+    font-weight: 900;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .settings-drawer {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .toggle-btn {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  /* Stage 5 */
+  .boss-box {
+    width: 240px;
+    height: 150px;
+    margin: 56px auto 0;
+    border-radius: 18px;
+    background: linear-gradient(145deg, #4b1d2f, #2b1320);
+    border: 2px solid var(--danger);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.25s, opacity 0.25s;
+  }
+  .boss-box.closed {
+    transform: scale(0.05) rotate(12deg);
+    opacity: 0;
+  }
+  .fake-ad {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 58px;
+    padding: 16px;
+    border-radius: 16px;
+    background: #ffffff;
+    color: #151922;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+    z-index: 30;
+    display: none;
+  }
+  .fake-ad.show { display: block; }
+  .ad-close-btn {
+    position: absolute;
+    top: -12px;
+    right: -10px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: #151922;
+    color: #fff;
+    font-weight: 900;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+  }
+</style>
+</head>
+<body>
+<div id="phone">
+  <!-- 상단 UI 바 (Stage 1, 2에서 UI 자체가 퍼즐 오브젝트가 됨) -->
+  <div class="topbar">
+    <div class="stage-badge" id="stage-badge">STAGE 1 / 5</div>
+    <div class="score-bar" id="score-bar" title="점수판">점수: <span id="score-val">99999</span></div>
+    <button class="icon-btn" id="pause-btn" title="일시정지">||</button>
+  </div>
+
+  <!-- 스테이지 본문 -->
+  <div id="stage-area"></div>
+
+  <!-- 하단 스테이지 점프 바 (테스트용) -->
+  <div class="bottombar">
+    <div class="nav-pills" id="nav-pills"></div>
+    <button class="pill" id="reset-btn">다시</button>
+  </div>
+
+  <!-- 클리어 오버레이 -->
+  <div id="overlay">
+    <h2 id="ov-title">STAGE CLEAR!</h2>
+    <p id="ov-desc">규칙을 부쉈습니다.</p>
+    <button class="btn-primary" id="next-btn">다음 스테이지</button>
+  </div>
+</div>
+
+<script>
+  const phone = document.getElementById('phone');
+  const stageArea = document.getElementById('stage-area');
+  const stageBadge = document.getElementById('stage-badge');
+  const scoreBar = document.getElementById('score-bar');
+  const pauseBtn = document.getElementById('pause-btn');
+  const navPills = document.getElementById('nav-pills');
+  const resetBtn = document.getElementById('reset-btn');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ov-title');
+  const ovDesc = document.getElementById('ov-desc');
+  const nextBtn = document.getElementById('next-btn');
+
+  let currentStage = 1;
+  let timerInterval = null;
+  let hintTimeout = null;
+  let adTimeout = null;
+
+  // 네비게이션 버튼 생성
+  for (let i = 1; i <= 5; i++) {
+    const b = document.createElement('button');
+    b.className = 'pill';
+    b.textContent = i;
+    b.onclick = () => loadStage(i);
+    navPills.appendChild(b);
+  }
+  resetBtn.onclick = () => loadStage(currentStage);
+  nextBtn.onclick = () => {
+    overlay.classList.remove('show');
+    loadStage(currentStage < 5 ? currentStage + 1 : 1);
+  };
+
+  function cleanupGlobalUI() {
+    clearInterval(timerInterval);
+    clearTimeout(hintTimeout);
+    clearTimeout(adTimeout);
+    phone.classList.remove('light-mode');
+
+    // 분리되었던 상단 UI 원위치 복구
+    [pauseBtn, scoreBar].forEach(el => {
+      el.classList.remove('detached', 'hint-wiggle');
+      el.style.left = '';
+      el.style.top = '';
+      el.style.transform = '';
+      el.onpointerdown = null;
+    });
+    const topbar = document.querySelector('.topbar');
+    if (scoreBar.parentElement !== topbar) topbar.insertBefore(scoreBar, pauseBtn);
+    if (pauseBtn.parentElement !== topbar) topbar.appendChild(pauseBtn);
+  }
+
+  function showClear(title, desc) {
+    clearInterval(timerInterval);
+    ovTitle.textContent = title;
+    ovDesc.textContent = desc;
+    nextBtn.textContent = currentStage < 5 ? '다음 스테이지' : '1번부터 다시';
+    overlay.classList.add('show');
+  }
+
+  // 공통: 탭 vs 드래그(15px 임계값) 분리 헬퍼
+  function makeDetachable(el, { onTap, onDrop, onMove }) {
+    el.onpointerdown = (e) => {
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const offsetX = startX - rect.left;
+      const offsetY = startY - rect.top;
+      let isDragging = false;
+
+      const moveHandler = (ev) => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (!isDragging && Math.hypot(dx, dy) > 15) {
+          isDragging = true;
+          el.classList.remove('hint-wiggle');
+          el.classList.add('detached');
+          document.body.appendChild(el);
+        }
+        if (isDragging) {
+          el.style.left = (ev.clientX - offsetX) + 'px';
+          el.style.top = (ev.clientY - offsetY) + 'px';
+          if (onMove) onMove(ev, el);
+        }
+      };
+
+      const upHandler = (ev) => {
+        window.removeEventListener('pointermove', moveHandler);
+        window.removeEventListener('pointerup', upHandler);
+        if (!isDragging) {
+          if (onTap) onTap(ev, el);
+        } else {
+          if (onDrop) onDrop(ev, el);
+        }
+      };
+
+      window.addEventListener('pointermove', moveHandler);
+      window.addEventListener('pointerup', upHandler);
+    };
+  }
+
+  function loadStage(n) {
+    cleanupGlobalUI();
+    overlay.classList.remove('show');
+    currentStage = n;
+    stageBadge.textContent = `STAGE ${n} / 5`;
+    [...navPills.children].forEach((p, i) => p.classList.toggle('active', i + 1 === n));
+
+    if (n === 1) renderStage1();
+    if (n === 2) renderStage2();
+    if (n === 3) renderStage3();
+    if (n === 4) renderStage4();
+    if (n === 5) renderStage5();
+  }
+
+  /* =========================================================
+   * Stage 1: [ || ] 일시정지 버튼으로 5x5 빈칸 메우기
+   * ========================================================= */
+  function renderStage1() {
+    stageArea.innerHTML = `
+      <div class="prompt">
+        가운데 가로줄을 완성하세요!
+        <small>아래 블록으로는 절대 들어가지 않습니다.</small>
+      </div>
+      <div class="grid-5" id="s1-grid"></div>
+      <div class="fake-tray">
+        <div class="weird-piece">3x3 블록<br>(너무 큼)</div>
+        <div class="weird-piece">L자 블록<br>(안 맞음)</div>
+      </div>
+    `;
+    const grid = document.getElementById('s1-grid');
+    let targetCell = null;
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if (r === 2 && c !== 2) cell.classList.add('filled');
+        if (r === 2 && c === 2) {
+          cell.classList.add('target-hole');
+          targetCell = cell;
+        }
+        grid.appendChild(cell);
+      }
+    }
+
+    // 4초 후 미세 힌트
+    hintTimeout = setTimeout(() => pauseBtn.classList.add('hint-wiggle'), 4000);
+
+    makeDetachable(pauseBtn, {
+      onTap: () => {
+        alert('게임이 일시정지되었습니다. (확인 누르면 계속)');
+      },
+      onDrop: (ev, el) => {
+        const b = el.getBoundingClientRect();
+        const t = targetCell.getBoundingClientRect();
+        const cx = b.left + b.width / 2;
+        const cy = b.top + b.height / 2;
+        if (cx >= t.left - 14 && cx <= t.right + 14 && cy >= t.top - 14 && cy <= t.bottom + 14) {
+          el.style.left = (t.left + (t.width - b.width) / 2) + 'px';
+          el.style.top = (t.top + (t.height - b.height) / 2) + 'px';
+          [...grid.children].forEach((c, idx) => {
+            if (Math.floor(idx / 5) === 2) c.classList.add('cleared');
+          });
+          setTimeout(() => showClear('STAGE 1 CLEAR!', '일시정지 버튼으로 한 줄을 지웠습니다.'), 380);
+        }
+      }
+    });
+  }
+
+  /* =========================================================
+   * Stage 2: 무거운 점수판을 흔들어 떨어뜨려 금고 부수기
+   * ========================================================= */
+  function renderStage2() {
+    stageArea.innerHTML = `
+      <div class="prompt">
+        단단한 금고를 부수세요!
+        <small>탭 공격은 데미지가 1뿐입니다.</small>
+      </div>
+      <div class="safe-box" id="s2-safe">
+        🔒 철제 금고
+        <div class="safe-hp" id="s2-hp">HP: 9999 / 9999</div>
+      </div>
+    `;
+    const safe = document.getElementById('s2-safe');
+    const hpEl = document.getElementById('s2-hp');
+    let hp = 9999;
+
+    safe.onclick = () => {
+      hp = Math.max(1, hp - 1);
+      hpEl.textContent = `HP: ${hp} / 9999`;
+      const pop = document.createElement('div');
+      pop.className = 'dmg-pop';
+      pop.textContent = '-1';
+      pop.style.left = (70 + (Math.random() * 24 - 12)) + 'px';
+      pop.style.top = '10px';
+      safe.appendChild(pop);
+      setTimeout(() => pop.remove(), 600);
+    };
+
+    hintTimeout = setTimeout(() => scoreBar.classList.add('hint-wiggle'), 4000);
+
+    makeDetachable(scoreBar, {
+      onDrop: (ev, el) => {
+        const s = safe.getBoundingClientRect();
+        const b = el.getBoundingClientRect();
+        const overlapX = b.right > s.left && b.left < s.right;
+        if (overlapX) {
+          // 중력 낙하 연출
+          el.style.transition = 'top 0.32s cubic-bezier(.55,.06,.68,.19)';
+          el.style.top = (s.top + 10) + 'px';
+          setTimeout(() => {
+            el.style.transition = '';
+            hpEl.textContent = 'HP: 0 (파괴됨!)';
+            safe.style.transform = 'scale(1.08, 0.45)';
+            showClear('STAGE 2 CLEAR!', '99999점짜리 점수판의 무게로 금고를 깼습니다.');
+          }, 340);
+        }
+      }
+    });
+  }
+
+  /* =========================================================
+   * Stage 3: 소수점(.)을 오른쪽으로 밀어 3.00초 → 300초 만들기
+   * ========================================================= */
+  function renderStage3() {
+    let timeLeft = 3.00;
+    let multiplier = 1; // 1 => 3.00, 10 => 30.0, 100 => 300
+    let doneCount = 0;
+
+    stageArea.innerHTML = `
+      <div class="prompt">
+        시간 안에 버튼 9개를 모두 누르세요!
+        <small>남은 시간이 너무 짧다면...?</small>
+      </div>
+      <div class="timer-box">
+        <div class="timer-digits" id="s3-digits"></div>
+      </div>
+      <div class="btn-pad" id="s3-pad"></div>
+    `;
+    const digitsEl = document.getElementById('s3-digits');
+    const pad = document.getElementById('s3-pad');
+
+    function renderTimerUI() {
+      const str = Math.max(0, timeLeft).toFixed(multiplier === 100 ? 0 : multiplier === 10 ? 1 : 2).padStart(4, '0');
+      const raw = str.replace('.', '').slice(0, 3).padEnd(3, '0');
+      const dotPos = multiplier === 1 ? 1 : multiplier === 10 ? 2 : 3;
+      digitsEl.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        const sp = document.createElement('span');
+        sp.textContent = raw[i];
+        digitsEl.appendChild(sp);
+        if (i + 1 === dotPos && dotPos < 3) {
+          const dot = document.createElement('span');
+          dot.className = 'dot-drag';
+          dot.textContent = '.';
+          dot.title = '오른쪽으로 드래그!';
+          dot.onpointerdown = (e) => {
+            e.preventDefault();
+            const sx = e.clientX;
+            const mv = (ev) => {
+              if (ev.clientX - sx > 28) {
+                window.removeEventListener('pointermove', mv);
+                multiplier = multiplier === 1 ? 10 : 100;
+                timeLeft *= 10;
+                renderTimerUI();
+              }
+            };
+            const up = () => {
+              window.removeEventListener('pointermove', mv);
+              window.removeEventListener('pointerup', up);
+            };
+            window.addEventListener('pointermove', mv);
+            window.addEventListener('pointerup', up);
+          };
+          digitsEl.appendChild(dot);
+        }
+      }
+      if (dotPos === 3) {
+        const dot = document.createElement('span');
+        dot.style.color = 'var(--accent-2)';
+        dot.textContent = 's';
+        digitsEl.appendChild(dot);
+      }
+    }
+
+    for (let i = 1; i <= 9; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'num-btn';
+      btn.textContent = i;
+      btn.onclick = () => {
+        if (btn.classList.contains('done')) return;
+        btn.classList.add('done');
+        doneCount++;
+        if (doneCount === 9) {
+          showClear('STAGE 3 CLEAR!', '소수점을 밀어 시간을 100배로 늘렸습니다.');
+        }
+      };
+      pad.appendChild(btn);
+    }
+
+    renderTimerUI();
+    timerInterval = setInterval(() => {
+      timeLeft -= 0.05;
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        clearInterval(timerInterval);
+      }
+      renderTimerUI();
+    }, 50);
+  }
+
+  /* =========================================================
+   * Stage 4: 다크/라이트 모드 전환으로 숨겨진 길 건너기
+   * ========================================================= */
+  function renderStage4() {
+    let isDark = true;
+    let step = 0; // 0: 시작, 1: 첫 다리, 2: 둘째 다리
+
+    stageArea.innerHTML = `
+      <div class="prompt">
+        모드를 바꿔가며 도착지(GOAL)로 가세요!
+        <small>배경색과 같은 발판은 눈에 보이지 않습니다.</small>
+      </div>
+      <div class="dark-arena">
+        <div class="mode-bridge dark-only" id="s4-b1" style="left:18px; top:148px; width:130px; cursor:pointer;">
+          1단계 다리 (탭)
+        </div>
+        <div class="mode-bridge light-only" id="s4-b2" style="left:112px; top:86px; width:140px; cursor:pointer;">
+          2단계 다리 (탭)
+        </div>
+        <div class="goal-flag" id="s4-goal">🏁 GOAL</div>
+        <div class="settings-drawer">
+          <span>⚙️ 화면 테마</span>
+          <button class="toggle-btn" id="s4-toggle">다크 모드 ON</button>
+        </div>
+      </div>
+    `;
+
+    const b1 = document.getElementById('s4-b1');
+    const b2 = document.getElementById('s4-b2');
+    const goal = document.getElementById('s4-goal');
+    const toggle = document.getElementById('s4-toggle');
+
+    function syncTheme() {
+      phone.classList.toggle('light-mode', !isDark);
+      toggle.textContent = isDark ? '다크 모드 ON' : '라이트 모드 ON';
+      b1.style.opacity = isDark ? '1' : '0.06';
+      b2.style.opacity = !isDark ? '1' : '0.06';
+    }
+    syncTheme();
+
+    toggle.onclick = () => {
+      isDark = !isDark;
+      syncTheme();
+    };
+    b1.onclick = () => {
+      if (!isDark) return;
+      step = 1;
+      b1.textContent = '✓ 통과!';
+      b1.style.background = '#34d399';
+    };
+    b2.onclick = () => {
+      if (isDark || step < 1) return;
+      step = 2;
+      b2.textContent = '✓ 통과!';
+      b2.style.background = '#34d399';
+    };
+    goal.onclick = () => {
+      if (step === 2) {
+        showClear('STAGE 4 CLEAR!', '다크 모드와 라이트 모드를 오가며 길을 찾았습니다.');
+      } else {
+        goal.textContent = '다리부터 건너요!';
+        setTimeout(() => (goal.textContent = '🏁 GOAL'), 900);
+      }
+    };
+  }
+
+  /* =========================================================
+   * Stage 5: 가짜 광고 팝업의 [ X ] 버튼을 떼어내 보스 닫기
+   * ========================================================= */
+  function renderStage5() {
+    stageArea.innerHTML = `
+      <div class="prompt">
+        거대한 벽(보스)을 없애고 클리어하세요!
+        <small>무슨 짓을 해도 부서지지 않습니다.</small>
+      </div>
+      <div class="boss-box" id="s5-boss">
+        <div style="font-size:28px;">🧱</div>
+        <div style="font-weight:900; margin-top:6px;">절대 못 지나감 보스</div>
+        <div style="font-size:12px; color:#ffb4c2; margin-top:4px;">HP: ∞ (무적)</div>
+      </div>
+
+      <div class="fake-ad" id="s5-ad">
+        <div class="ad-close-btn" id="s5-x">✕</div>
+        <div style="font-weight:900; font-size:15px; margin-bottom:4px;">🔥 지금 당장 무료 보상!</div>
+        <div style="font-size:12px; color:#5a6577;">3초만 기다리면 1억 골드... (가짜 광고)</div>
+      </div>
+    `;
+
+    const boss = document.getElementById('s5-boss');
+    const ad = document.getElementById('s5-ad');
+    const xBtn = document.getElementById('s5-x');
+
+    boss.onclick = () => {
+      boss.style.transform = 'scale(0.96)';
+      setTimeout(() => (boss.style.transform = ''), 100);
+    };
+
+    // 2.2초 뒤 얄미운 가짜 광고 팝업 등장
+    adTimeout = setTimeout(() => {
+      ad.classList.add('show');
+      hintTimeout = setTimeout(() => xBtn.classList.add('hint-wiggle'), 3000);
+    }, 2200);
+
+    makeDetachable(xBtn, {
+      onTap: () => {
+        ad.classList.remove('show');
+        // 닫아버리면 1.8초 뒤 다시 등장 (퍼즐 진행 막힘 방지)
+        adTimeout = setTimeout(() => ad.classList.add('show'), 1800);
+      },
+      onDrop: (ev, el) => {
+        const b = el.getBoundingClientRect();
+        const t = boss.getBoundingClientRect();
+        const cx = b.left + b.width / 2;
+        const cy = b.top + b.height / 2;
+        if (cx >= t.left && cx <= t.right && cy >= t.top && cy <= t.bottom) {
+          boss.classList.add('closed');
+          el.remove();
+          setTimeout(() => {
+            showClear('STAGE 5 CLEAR!', '광고의 닫기(X) 버튼으로 보스를 닫아버렸습니다.');
+          }, 320);
+        }
+      }
+    });
+  }
+
+  loadStage(1);
+</script>
+</body>
+</html>
