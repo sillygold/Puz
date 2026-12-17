@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>UI 파괴 퍼즐 프로토타입 (5 Stages)</title>
+<title>UI 파괴 퍼즐 (10 Stages)</title>
 <style>
   :root {
     --bg: #12141a;
@@ -113,9 +113,7 @@
     cursor: grab;
     touch-action: none;
   }
-  .icon-btn:active, .score-bar:active {
-    cursor: grabbing;
-  }
+  .icon-btn:active, .score-bar:active { cursor: grabbing; }
 
   /* 스테이지 영역 */
   #stage-area {
@@ -145,28 +143,32 @@
   .bottombar {
     position: relative;
     z-index: 20;
-    height: 46px;
+    height: 48px;
     background: var(--surface);
     border-top: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 10px;
-    gap: 6px;
+    padding: 0 8px;
+    gap: 4px;
   }
   .nav-pills {
     display: flex;
-    gap: 4px;
+    gap: 3px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
+  .nav-pills::-webkit-scrollbar { display: none; }
   .pill {
-    padding: 5px 9px;
-    border-radius: 8px;
+    padding: 5px 7px;
+    border-radius: 7px;
     border: 1px solid var(--border);
     background: var(--surface-2);
     color: var(--muted);
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
+    flex-shrink: 0;
   }
   .pill.active {
     background: var(--accent);
@@ -242,24 +244,10 @@
     border: 1px solid var(--border);
     transition: transform 0.2s, background 0.2s;
   }
-  .cell.filled {
-    background: #4f6ef7;
-    border-color: rgba(255,255,255,0.25);
-  }
-  .cell.target-hole {
-    background: rgba(251, 191, 36, 0.14);
-    border: 2px dashed rgba(251, 191, 36, 0.65);
-  }
-  .cell.cleared {
-    background: var(--accent-2);
-    transform: scale(0.05);
-  }
-  .fake-tray {
-    display: flex;
-    justify-content: center;
-    gap: 16px;
-    margin-top: 20px;
-  }
+  .cell.filled { background: #4f6ef7; border-color: rgba(255,255,255,0.25); }
+  .cell.target-hole { background: rgba(251, 191, 36, 0.14); border: 2px dashed rgba(251, 191, 36, 0.65); }
+  .cell.cleared { background: var(--accent-2); transform: scale(0.05); }
+  .fake-tray { display: flex; justify-content: center; gap: 16px; margin-top: 20px; }
   .weird-piece {
     padding: 10px 14px;
     border-radius: 10px;
@@ -287,11 +275,7 @@
     cursor: pointer;
     transition: transform 0.1s;
   }
-  .safe-hp {
-    font-size: 12px;
-    color: var(--warn);
-    margin-top: 6px;
-  }
+  .safe-hp { font-size: 12px; color: var(--warn); margin-top: 6px; }
   .dmg-pop {
     position: absolute;
     color: var(--danger);
@@ -300,9 +284,7 @@
     pointer-events: none;
     animation: floatUp 0.6s forwards;
   }
-  @keyframes floatUp {
-    to { transform: translateY(-34px); opacity: 0; }
-  }
+  @keyframes floatUp { to { transform: translateY(-34px); opacity: 0; } }
 
   /* Stage 3 */
   .timer-box {
@@ -353,10 +335,7 @@
     font-weight: 800;
     cursor: pointer;
   }
-  .num-btn.done {
-    background: var(--accent-2);
-    color: #0b1912;
-  }
+  .num-btn.done { background: var(--accent-2); color: #0b1912; }
 
   /* Stage 4 */
   .dark-arena {
@@ -378,16 +357,8 @@
     font-size: 12px;
     font-weight: 800;
   }
-  .dark-only {
-    background: #ffffff;
-    color: #111;
-    border: 2px solid #dfe5f0;
-  }
-  .light-only {
-    background: #141821;
-    color: #fff;
-    border: 2px solid #2b3242;
-  }
+  .dark-only { background: #ffffff; color: #111; border: 2px solid #dfe5f0; }
+  .light-only { background: #141821; color: #fff; border: 2px solid #2b3242; }
   .goal-flag {
     position: absolute;
     right: 16px;
@@ -442,10 +413,7 @@
     cursor: pointer;
     transition: transform 0.25s, opacity 0.25s;
   }
-  .boss-box.closed {
-    transform: scale(0.05) rotate(12deg);
-    opacity: 0;
-  }
+  .boss-box.closed { transform: scale(0.05) rotate(12deg); opacity: 0; }
   .fake-ad {
     position: absolute;
     left: 24px;
@@ -478,27 +446,113 @@
     cursor: grab;
     touch-action: none;
   }
+
+  /* Stage 6~10 공통 카드 */
+  .mini-card {
+    margin: 18px auto 0;
+    width: 310px;
+    padding: 18px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+  .tos-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+  }
+  .tos-check input { width: 18px; height: 18px; accent-color: var(--accent-2); }
+  .captcha-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 14px 0;
+  }
+  .cap-cell {
+    height: 68px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 2px solid var(--border);
+    font-size: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .cap-cell.selected { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.16); }
+  .stamp-pad {
+    width: 110px;
+    height: 110px;
+    margin: 18px auto 0;
+    border-radius: 50%;
+    border: 4px dashed var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--muted);
+    position: relative;
+  }
+  .stamp-pad.stamped {
+    border: 4px solid var(--danger);
+    color: var(--danger);
+    background: rgba(255, 92, 119, 0.12);
+    transform: rotate(-10deg);
+  }
+  .stamp-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: var(--danger);
+    color: #fff;
+    font-weight: 900;
+    cursor: grab;
+    touch-action: none;
+    margin-top: 24px;
+  }
+  .mic-bar {
+    height: 18px;
+    width: 100%;
+    border-radius: 999px;
+    background: var(--surface-2);
+    overflow: hidden;
+    margin: 16px 0 10px;
+  }
+  .mic-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width 0.12s;
+  }
 </style>
 </head>
 <body>
 <div id="phone">
-  <!-- 상단 UI 바 (Stage 1, 2에서 UI 자체가 퍼즐 오브젝트가 됨) -->
   <div class="topbar">
-    <div class="stage-badge" id="stage-badge">STAGE 1 / 5</div>
+    <div class="stage-badge" id="stage-badge">STAGE 1 / 10</div>
     <div class="score-bar" id="score-bar" title="점수판">점수: <span id="score-val">99999</span></div>
     <button class="icon-btn" id="pause-btn" title="일시정지">||</button>
   </div>
 
-  <!-- 스테이지 본문 -->
   <div id="stage-area"></div>
 
-  <!-- 하단 스테이지 점프 바 (테스트용) -->
   <div class="bottombar">
     <div class="nav-pills" id="nav-pills"></div>
     <button class="pill" id="reset-btn">다시</button>
   </div>
 
-  <!-- 클리어 오버레이 -->
   <div id="overlay">
     <h2 id="ov-title">STAGE CLEAR!</h2>
     <p id="ov-desc">규칙을 부쉈습니다.</p>
@@ -507,6 +561,7 @@
 </div>
 
 <script>
+  const TOTAL_STAGES = 10;
   const phone = document.getElementById('phone');
   const stageArea = document.getElementById('stage-area');
   const stageBadge = document.getElementById('stage-badge');
@@ -524,8 +579,7 @@
   let hintTimeout = null;
   let adTimeout = null;
 
-  // 네비게이션 버튼 생성
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= TOTAL_STAGES; i++) {
     const b = document.createElement('button');
     b.className = 'pill';
     b.textContent = i;
@@ -535,7 +589,7 @@
   resetBtn.onclick = () => loadStage(currentStage);
   nextBtn.onclick = () => {
     overlay.classList.remove('show');
-    loadStage(currentStage < 5 ? currentStage + 1 : 1);
+    loadStage(currentStage < TOTAL_STAGES ? currentStage + 1 : 1);
   };
 
   function cleanupGlobalUI() {
@@ -544,7 +598,6 @@
     clearTimeout(adTimeout);
     phone.classList.remove('light-mode');
 
-    // 분리되었던 상단 UI 원위치 복구
     [pauseBtn, scoreBar].forEach(el => {
       el.classList.remove('detached', 'hint-wiggle');
       el.style.left = '';
@@ -561,11 +614,10 @@
     clearInterval(timerInterval);
     ovTitle.textContent = title;
     ovDesc.textContent = desc;
-    nextBtn.textContent = currentStage < 5 ? '다음 스테이지' : '1번부터 다시';
+    nextBtn.textContent = currentStage < TOTAL_STAGES ? '다음 스테이지' : '1번부터 다시';
     overlay.classList.add('show');
   }
 
-  // 공통: 탭 vs 드래그(15px 임계값) 분리 헬퍼
   function makeDetachable(el, { onTap, onDrop, onMove }) {
     el.onpointerdown = (e) => {
       e.preventDefault();
@@ -611,7 +663,7 @@
     cleanupGlobalUI();
     overlay.classList.remove('show');
     currentStage = n;
-    stageBadge.textContent = `STAGE ${n} / 5`;
+    stageBadge.textContent = `STAGE ${n} / ${TOTAL_STAGES}`;
     [...navPills.children].forEach((p, i) => p.classList.toggle('active', i + 1 === n));
 
     if (n === 1) renderStage1();
@@ -619,23 +671,22 @@
     if (n === 3) renderStage3();
     if (n === 4) renderStage4();
     if (n === 5) renderStage5();
+    if (n === 6) renderStage6();
+    if (n === 7) renderStage7();
+    if (n === 8) renderStage8();
+    if (n === 9) renderStage9();
+    if (n === 10) renderStage10();
   }
 
-  /* =========================================================
-   * Stage 1: [ || ] 일시정지 버튼으로 5x5 빈칸 메우기
-   * ========================================================= */
+  // Stage 1: 일시정지 버튼으로 빈칸 메우기
   function renderStage1() {
     stageArea.innerHTML = `
-      <div class="prompt">
-        가운데 가로줄을 완성하세요!
-        <small>아래 블록으로는 절대 들어가지 않습니다.</small>
-      </div>
+      <div class="prompt">가운데 가로줄을 완성하세요!<small>아래 블록으로는 절대 들어가지 않습니다.</small></div>
       <div class="grid-5" id="s1-grid"></div>
       <div class="fake-tray">
         <div class="weird-piece">3x3 블록<br>(너무 큼)</div>
         <div class="weird-piece">L자 블록<br>(안 맞음)</div>
-      </div>
-    `;
+      </div>`;
     const grid = document.getElementById('s1-grid');
     let targetCell = null;
     for (let r = 0; r < 5; r++) {
@@ -643,82 +694,51 @@
         const cell = document.createElement('div');
         cell.className = 'cell';
         if (r === 2 && c !== 2) cell.classList.add('filled');
-        if (r === 2 && c === 2) {
-          cell.classList.add('target-hole');
-          targetCell = cell;
-        }
+        if (r === 2 && c === 2) { cell.classList.add('target-hole'); targetCell = cell; }
         grid.appendChild(cell);
       }
     }
-
-    // 4초 후 미세 힌트
     hintTimeout = setTimeout(() => pauseBtn.classList.add('hint-wiggle'), 4000);
-
     makeDetachable(pauseBtn, {
-      onTap: () => {
-        alert('게임이 일시정지되었습니다. (확인 누르면 계속)');
-      },
+      onTap: () => alert('게임이 일시정지되었습니다. (확인 누르면 계속)'),
       onDrop: (ev, el) => {
-        const b = el.getBoundingClientRect();
-        const t = targetCell.getBoundingClientRect();
-        const cx = b.left + b.width / 2;
-        const cy = b.top + b.height / 2;
+        const b = el.getBoundingClientRect(), t = targetCell.getBoundingClientRect();
+        const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
         if (cx >= t.left - 14 && cx <= t.right + 14 && cy >= t.top - 14 && cy <= t.bottom + 14) {
           el.style.left = (t.left + (t.width - b.width) / 2) + 'px';
           el.style.top = (t.top + (t.height - b.height) / 2) + 'px';
-          [...grid.children].forEach((c, idx) => {
-            if (Math.floor(idx / 5) === 2) c.classList.add('cleared');
-          });
+          [...grid.children].forEach((c, idx) => { if (Math.floor(idx / 5) === 2) c.classList.add('cleared'); });
           setTimeout(() => showClear('STAGE 1 CLEAR!', '일시정지 버튼으로 한 줄을 지웠습니다.'), 380);
         }
       }
     });
   }
 
-  /* =========================================================
-   * Stage 2: 무거운 점수판을 흔들어 떨어뜨려 금고 부수기
-   * ========================================================= */
+  // Stage 2: 점수판 무게로 금고 부수기
   function renderStage2() {
     stageArea.innerHTML = `
-      <div class="prompt">
-        단단한 금고를 부수세요!
-        <small>탭 공격은 데미지가 1뿐입니다.</small>
-      </div>
-      <div class="safe-box" id="s2-safe">
-        🔒 철제 금고
-        <div class="safe-hp" id="s2-hp">HP: 9999 / 9999</div>
-      </div>
-    `;
+      <div class="prompt">단단한 금고를 부수세요!<small>탭 공격은 데미지가 1뿐입니다.</small></div>
+      <div class="safe-box" id="s2-safe">🔒 철제 금고<div class="safe-hp" id="s2-hp">HP: 9999 / 9999</div></div>`;
     const safe = document.getElementById('s2-safe');
     const hpEl = document.getElementById('s2-hp');
     let hp = 9999;
-
     safe.onclick = () => {
       hp = Math.max(1, hp - 1);
       hpEl.textContent = `HP: ${hp} / 9999`;
       const pop = document.createElement('div');
-      pop.className = 'dmg-pop';
-      pop.textContent = '-1';
-      pop.style.left = (70 + (Math.random() * 24 - 12)) + 'px';
-      pop.style.top = '10px';
-      safe.appendChild(pop);
-      setTimeout(() => pop.remove(), 600);
+      pop.className = 'dmg-pop'; pop.textContent = '-1';
+      pop.style.left = (70 + (Math.random() * 24 - 12)) + 'px'; pop.style.top = '10px';
+      safe.appendChild(pop); setTimeout(() => pop.remove(), 600);
     };
-
     hintTimeout = setTimeout(() => scoreBar.classList.add('hint-wiggle'), 4000);
-
     makeDetachable(scoreBar, {
       onDrop: (ev, el) => {
-        const s = safe.getBoundingClientRect();
-        const b = el.getBoundingClientRect();
-        const overlapX = b.right > s.left && b.left < s.right;
-        if (overlapX) {
-          // 중력 낙하 연출
+        const s = safe.getBoundingClientRect(), b = el.getBoundingClientRect();
+        if (b.right > s.left && b.left < s.right) {
           el.style.transition = 'top 0.32s cubic-bezier(.55,.06,.68,.19)';
           el.style.top = (s.top + 10) + 'px';
           setTimeout(() => {
-            el.style.transition = '';
-            hpEl.textContent = 'HP: 0 (파괴됨!)';
+            el.style.transition = ''; hpEl.textContent = 'HP: 0 (파괴됨!)';
             safe.style.transform = 'scale(1.08, 0.45)';
             showClear('STAGE 2 CLEAR!', '99999점짜리 점수판의 무게로 금고를 깼습니다.');
           }, 340);
@@ -727,128 +747,73 @@
     });
   }
 
-  /* =========================================================
-   * Stage 3: 소수점(.)을 오른쪽으로 밀어 3.00초 → 300초 만들기
-   * ========================================================= */
+  // Stage 3: 소수점 밀어 시간 늘리기
   function renderStage3() {
-    let timeLeft = 3.00;
-    let multiplier = 1; // 1 => 3.00, 10 => 30.0, 100 => 300
-    let doneCount = 0;
-
+    let timeLeft = 3.00, multiplier = 1, doneCount = 0;
     stageArea.innerHTML = `
-      <div class="prompt">
-        시간 안에 버튼 9개를 모두 누르세요!
-        <small>남은 시간이 너무 짧다면...?</small>
-      </div>
-      <div class="timer-box">
-        <div class="timer-digits" id="s3-digits"></div>
-      </div>
-      <div class="btn-pad" id="s3-pad"></div>
-    `;
+      <div class="prompt">시간 안에 버튼 9개를 모두 누르세요!<small>남은 시간이 너무 짧다면...?</small></div>
+      <div class="timer-box"><div class="timer-digits" id="s3-digits"></div></div>
+      <div class="btn-pad" id="s3-pad"></div>`;
     const digitsEl = document.getElementById('s3-digits');
     const pad = document.getElementById('s3-pad');
-
     function renderTimerUI() {
       const str = Math.max(0, timeLeft).toFixed(multiplier === 100 ? 0 : multiplier === 10 ? 1 : 2).padStart(4, '0');
       const raw = str.replace('.', '').slice(0, 3).padEnd(3, '0');
       const dotPos = multiplier === 1 ? 1 : multiplier === 10 ? 2 : 3;
       digitsEl.innerHTML = '';
       for (let i = 0; i < 3; i++) {
-        const sp = document.createElement('span');
-        sp.textContent = raw[i];
-        digitsEl.appendChild(sp);
+        const sp = document.createElement('span'); sp.textContent = raw[i]; digitsEl.appendChild(sp);
         if (i + 1 === dotPos && dotPos < 3) {
           const dot = document.createElement('span');
-          dot.className = 'dot-drag';
-          dot.textContent = '.';
-          dot.title = '오른쪽으로 드래그!';
+          dot.className = 'dot-drag'; dot.textContent = '.';
           dot.onpointerdown = (e) => {
-            e.preventDefault();
-            const sx = e.clientX;
+            e.preventDefault(); const sx = e.clientX;
             const mv = (ev) => {
               if (ev.clientX - sx > 28) {
                 window.removeEventListener('pointermove', mv);
-                multiplier = multiplier === 1 ? 10 : 100;
-                timeLeft *= 10;
-                renderTimerUI();
+                multiplier = multiplier === 1 ? 10 : 100; timeLeft *= 10; renderTimerUI();
               }
             };
-            const up = () => {
-              window.removeEventListener('pointermove', mv);
-              window.removeEventListener('pointerup', up);
-            };
-            window.addEventListener('pointermove', mv);
-            window.addEventListener('pointerup', up);
+            const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+            window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
           };
           digitsEl.appendChild(dot);
         }
       }
       if (dotPos === 3) {
-        const dot = document.createElement('span');
-        dot.style.color = 'var(--accent-2)';
-        dot.textContent = 's';
-        digitsEl.appendChild(dot);
+        const dot = document.createElement('span'); dot.style.color = 'var(--accent-2)'; dot.textContent = 's'; digitsEl.appendChild(dot);
       }
     }
-
     for (let i = 1; i <= 9; i++) {
-      const btn = document.createElement('button');
-      btn.className = 'num-btn';
-      btn.textContent = i;
+      const btn = document.createElement('button'); btn.className = 'num-btn'; btn.textContent = i;
       btn.onclick = () => {
         if (btn.classList.contains('done')) return;
-        btn.classList.add('done');
-        doneCount++;
-        if (doneCount === 9) {
-          showClear('STAGE 3 CLEAR!', '소수점을 밀어 시간을 100배로 늘렸습니다.');
-        }
+        btn.classList.add('done'); doneCount++;
+        if (doneCount === 9) showClear('STAGE 3 CLEAR!', '소수점을 밀어 시간을 100배로 늘렸습니다.');
       };
       pad.appendChild(btn);
     }
-
     renderTimerUI();
     timerInterval = setInterval(() => {
       timeLeft -= 0.05;
-      if (timeLeft <= 0) {
-        timeLeft = 0;
-        clearInterval(timerInterval);
-      }
+      if (timeLeft <= 0) { timeLeft = 0; clearInterval(timerInterval); }
       renderTimerUI();
     }, 50);
   }
 
-  /* =========================================================
-   * Stage 4: 다크/라이트 모드 전환으로 숨겨진 길 건너기
-   * ========================================================= */
+  // Stage 4: 다크/라이트 모드 전환
   function renderStage4() {
-    let isDark = true;
-    let step = 0; // 0: 시작, 1: 첫 다리, 2: 둘째 다리
-
+    let isDark = true, step = 0;
     stageArea.innerHTML = `
-      <div class="prompt">
-        모드를 바꿔가며 도착지(GOAL)로 가세요!
-        <small>배경색과 같은 발판은 눈에 보이지 않습니다.</small>
-      </div>
+      <div class="prompt">모드를 바꿔가며 도착지(GOAL)로 가세요!<small>배경색과 같은 발판은 눈에 보이지 않습니다.</small></div>
       <div class="dark-arena">
-        <div class="mode-bridge dark-only" id="s4-b1" style="left:18px; top:148px; width:130px; cursor:pointer;">
-          1단계 다리 (탭)
-        </div>
-        <div class="mode-bridge light-only" id="s4-b2" style="left:112px; top:86px; width:140px; cursor:pointer;">
-          2단계 다리 (탭)
-        </div>
+        <div class="mode-bridge dark-only" id="s4-b1" style="left:18px; top:148px; width:130px; cursor:pointer;">1단계 다리 (탭)</div>
+        <div class="mode-bridge light-only" id="s4-b2" style="left:112px; top:86px; width:140px; cursor:pointer;">2단계 다리 (탭)</div>
         <div class="goal-flag" id="s4-goal">🏁 GOAL</div>
-        <div class="settings-drawer">
-          <span>⚙️ 화면 테마</span>
-          <button class="toggle-btn" id="s4-toggle">다크 모드 ON</button>
-        </div>
-      </div>
-    `;
-
-    const b1 = document.getElementById('s4-b1');
-    const b2 = document.getElementById('s4-b2');
-    const goal = document.getElementById('s4-goal');
-    const toggle = document.getElementById('s4-toggle');
-
+        <div class="settings-drawer"><span>⚙️ 화면 테마</span><button class="toggle-btn" id="s4-toggle">다크 모드 ON</button></div>
+      </div>`;
+    const b1 = document.getElementById('s4-b1'), b2 = document.getElementById('s4-b2');
+    const goal = document.getElementById('s4-goal'), toggle = document.getElementById('s4-toggle');
     function syncTheme() {
       phone.classList.toggle('light-mode', !isDark);
       toggle.textContent = isDark ? '다크 모드 ON' : '라이트 모드 ON';
@@ -856,90 +821,152 @@
       b2.style.opacity = !isDark ? '1' : '0.06';
     }
     syncTheme();
-
-    toggle.onclick = () => {
-      isDark = !isDark;
-      syncTheme();
-    };
-    b1.onclick = () => {
-      if (!isDark) return;
-      step = 1;
-      b1.textContent = '✓ 통과!';
-      b1.style.background = '#34d399';
-    };
-    b2.onclick = () => {
-      if (isDark || step < 1) return;
-      step = 2;
-      b2.textContent = '✓ 통과!';
-      b2.style.background = '#34d399';
-    };
+    toggle.onclick = () => { isDark = !isDark; syncTheme(); };
+    b1.onclick = () => { if (!isDark) return; step = 1; b1.textContent = '✓ 통과!'; b1.style.background = '#34d399'; };
+    b2.onclick = () => { if (isDark || step < 1) return; step = 2; b2.textContent = '✓ 통과!'; b2.style.background = '#34d399'; };
     goal.onclick = () => {
-      if (step === 2) {
-        showClear('STAGE 4 CLEAR!', '다크 모드와 라이트 모드를 오가며 길을 찾았습니다.');
-      } else {
-        goal.textContent = '다리부터 건너요!';
-        setTimeout(() => (goal.textContent = '🏁 GOAL'), 900);
-      }
+      if (step === 2) showClear('STAGE 4 CLEAR!', '다크 모드와 라이트 모드를 오가며 길을 찾았습니다.');
+      else { goal.textContent = '다리부터 건너요!'; setTimeout(() => (goal.textContent = '🏁 GOAL'), 900); }
     };
   }
 
-  /* =========================================================
-   * Stage 5: 가짜 광고 팝업의 [ X ] 버튼을 떼어내 보스 닫기
-   * ========================================================= */
+  // Stage 5: 가짜 광고 팝업 [ X ] 버튼으로 보스 닫기
   function renderStage5() {
     stageArea.innerHTML = `
-      <div class="prompt">
-        거대한 벽(보스)을 없애고 클리어하세요!
-        <small>무슨 짓을 해도 부서지지 않습니다.</small>
-      </div>
+      <div class="prompt">거대한 벽(보스)을 없애고 클리어하세요!<small>무슨 짓을 해도 부서지지 않습니다.</small></div>
       <div class="boss-box" id="s5-boss">
         <div style="font-size:28px;">🧱</div>
         <div style="font-weight:900; margin-top:6px;">절대 못 지나감 보스</div>
         <div style="font-size:12px; color:#ffb4c2; margin-top:4px;">HP: ∞ (무적)</div>
       </div>
-
       <div class="fake-ad" id="s5-ad">
         <div class="ad-close-btn" id="s5-x">✕</div>
         <div style="font-weight:900; font-size:15px; margin-bottom:4px;">🔥 지금 당장 무료 보상!</div>
         <div style="font-size:12px; color:#5a6577;">3초만 기다리면 1억 골드... (가짜 광고)</div>
-      </div>
-    `;
-
-    const boss = document.getElementById('s5-boss');
-    const ad = document.getElementById('s5-ad');
-    const xBtn = document.getElementById('s5-x');
-
-    boss.onclick = () => {
-      boss.style.transform = 'scale(0.96)';
-      setTimeout(() => (boss.style.transform = ''), 100);
-    };
-
-    // 2.2초 뒤 얄미운 가짜 광고 팝업 등장
-    adTimeout = setTimeout(() => {
-      ad.classList.add('show');
-      hintTimeout = setTimeout(() => xBtn.classList.add('hint-wiggle'), 3000);
-    }, 2200);
-
+      </div>`;
+    const boss = document.getElementById('s5-boss'), ad = document.getElementById('s5-ad'), xBtn = document.getElementById('s5-x');
+    boss.onclick = () => { boss.style.transform = 'scale(0.96)'; setTimeout(() => (boss.style.transform = ''), 100); };
+    adTimeout = setTimeout(() => { ad.classList.add('show'); hintTimeout = setTimeout(() => xBtn.classList.add('hint-wiggle'), 3000); }, 2200);
     makeDetachable(xBtn, {
-      onTap: () => {
-        ad.classList.remove('show');
-        // 닫아버리면 1.8초 뒤 다시 등장 (퍼즐 진행 막힘 방지)
-        adTimeout = setTimeout(() => ad.classList.add('show'), 1800);
-      },
+      onTap: () => { ad.classList.remove('show'); adTimeout = setTimeout(() => ad.classList.add('show'), 1800); },
       onDrop: (ev, el) => {
-        const b = el.getBoundingClientRect();
-        const t = boss.getBoundingClientRect();
-        const cx = b.left + b.width / 2;
-        const cy = b.top + b.height / 2;
+        const b = el.getBoundingClientRect(), t = boss.getBoundingClientRect();
+        const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
         if (cx >= t.left && cx <= t.right && cy >= t.top && cy <= t.bottom) {
-          boss.classList.add('closed');
-          el.remove();
-          setTimeout(() => {
-            showClear('STAGE 5 CLEAR!', '광고의 닫기(X) 버튼으로 보스를 닫아버렸습니다.');
-          }, 320);
+          boss.classList.add('closed'); el.remove();
+          setTimeout(() => showClear('STAGE 5 CLEAR!', '광고의 닫기(X) 버튼으로 보스를 닫아버렸습니다.'), 320);
         }
       }
     });
+  }
+
+  // Stage 6: 이용약관 체크박스 (도망가는 필수 항목 대신 '모두 동의' 체크)
+  function renderStage6() {
+    stageArea.innerHTML = `
+      <div class="prompt">이용약관에 동의해 주세요<small>필수 항목을 모두 체크해야 합니다.</small></div>
+      <div class="mini-card">
+        <label class="tos-check"><input type="checkbox" id="c1" /> (필수) 이 게임은 불친절합니다</label>
+        <label class="tos-check"><input type="checkbox" id="c2" /> (필수) 가끔 UI가 뜯어집니다</label>
+        <label class="tos-check" id="run-row"><input type="checkbox" id="c3" /> (필수) 개발자에게 커피 사주기</label>
+        <button class="btn-primary" id="tos-ok" style="width:100%; margin-top:12px;">동의하고 통과</button>
+      </div>`;
+    const c1 = document.getElementById('c1'), c2 = document.getElementById('c2'), c3 = document.getElementById('c3');
+    const ok = document.getElementById('tos-ok');
+    ok.onclick = () => {
+      if (c1.checked && c2.checked && c3.checked) showClear('STAGE 6 CLEAR!', '이용약관에 쿨하게 동의하셨습니다.');
+      else { ok.textContent = '3개 다 체크해야 돼요!'; setTimeout(() => (ok.textContent = '동의하고 통과'), 900); }
+    };
+  }
+
+  // Stage 7: 고양이 캡차
+  function renderStage7() {
+    const items = ['🐶','🐱','🐻','🐸','🐯','🐹','🐱','🦊','🐰'];
+    const answerIdx = new Set([1, 4, 6]); // 🐱, 🐯(큰 고양이!), 🐱
+    const selected = new Set();
+    stageArea.innerHTML = `
+      <div class="prompt">고양이를 모두 선택하세요<small>큰 고양이도 고양이입니다.</small></div>
+      <div class="mini-card">
+        <div class="captcha-grid" id="cap-grid"></div>
+        <button class="btn-primary" id="cap-ok" style="width:100%;">확인</button>
+      </div>`;
+    const grid = document.getElementById('cap-grid');
+    items.forEach((em, idx) => {
+      const cell = document.createElement('div');
+      cell.className = 'cap-cell'; cell.textContent = em;
+      cell.onclick = () => {
+        if (selected.has(idx)) { selected.delete(idx); cell.classList.remove('selected'); }
+        else { selected.add(idx); cell.classList.add('selected'); }
+      };
+      grid.appendChild(cell);
+    });
+    document.getElementById('cap-ok').onclick = () => {
+      const same = selected.size === answerIdx.size && [...answerIdx].every(i => selected.has(i));
+      if (same) showClear('STAGE 7 CLEAR!', '호랑이(큰 고양이)까지 완벽하게 찾아냈습니다.');
+      else alert('힌트: 고양이과(호랑이 포함)는 총 3마리입니다!');
+    };
+  }
+
+  // Stage 8: 결재 도장 찍기
+  function renderStage8() {
+    stageArea.innerHTML = `
+      <div class="prompt">문서에 결재 도장을 찍으세요<small>도장을 드래그해 빈칸에 놓으면 됩니다.</small></div>
+      <div class="mini-card">
+        <div style="font-size:13px; color:var(--muted);">[결재 요청서] 오늘도 칼퇴 승인 건</div>
+        <div class="stamp-pad" id="stamp-pad">도장 칸</div>
+        <div><div class="stamp-tool" id="stamp-tool">승인 도장</div></div>
+      </div>`;
+    const pad = document.getElementById('stamp-pad'), tool = document.getElementById('stamp-tool');
+    makeDetachable(tool, {
+      onDrop: (ev, el) => {
+        const p = pad.getBoundingClientRect(), b = el.getBoundingClientRect();
+        const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+        if (cx >= p.left && cx <= p.right && cy >= p.top && cy <= p.bottom) {
+          pad.classList.add('stamped'); pad.textContent = '승인 완료'; el.remove();
+          setTimeout(() => showClear('STAGE 8 CLEAR!', '도장 쾅! 결재가 완료되었습니다.'), 300);
+        }
+      }
+    });
+  }
+
+  // Stage 9: 가짜 음성인식 (연타로 데시벨 채우기)
+  function renderStage9() {
+    let db = 0;
+    stageArea.innerHTML = `
+      <div class="prompt">마이크에 대고 '동의합니다'를 외치세요!<small>사실 마이크 권한은 없습니다. 버튼을 연타하세요!</small></div>
+      <div class="mini-card">
+        <div style="font-size:32px;">🎙️</div>
+        <div class="mic-bar"><div class="mic-fill" id="mic-fill"></div></div>
+        <div style="font-size:13px; font-weight:800;" id="mic-txt">0 dB / 100 dB</div>
+        <button class="btn-primary" id="mic-btn" style="width:100%; margin-top:14px;">크게 외치기 (연타!)</button>
+      </div>`;
+    const fill = document.getElementById('mic-fill'), txt = document.getElementById('mic-txt');
+    document.getElementById('mic-btn').onclick = () => {
+      db = Math.min(100, db + 15);
+      fill.style.width = db + '%';
+      txt.textContent = `${db} dB / 100 dB`;
+      if (db >= 100) showClear('STAGE 9 CLEAR!', '성량이 100 dB를 돌파했습니다.');
+    };
+  }
+
+  // Stage 10: 마지막 광고 팝업 닫고 탈출하기
+  function renderStage10() {
+    stageArea.innerHTML = `
+      <div class="prompt">최종 관문! 진짜 닫기 버튼을 누르세요<small>마지막까지 방심은 금물입니다.</small></div>
+      <div class="mini-card">
+        <div style="font-weight:800; margin-bottom:10px;">🎉 10스테이지 완주 직전!</div>
+        <button class="btn-primary" id="final-btn" style="width:100%;">완주 도장 받기</button>
+      </div>
+      <div class="fake-ad show" id="s10-ad">
+        <div class="ad-close-btn" id="s10-x">✕</div>
+        <div style="font-weight:900; font-size:14px; margin-bottom:4px;">🏆 축하합니다!</div>
+        <div style="font-size:12px; color:#5a6577;">닫기(X)를 누르면 뒤의 버튼이 열립니다.</div>
+      </div>`;
+    const ad = document.getElementById('s10-ad');
+    const xBtn = document.getElementById('s10-x');
+    xBtn.onclick = () => ad.classList.remove('show');
+    document.getElementById('final-btn').onclick = () => {
+      showClear('ALL CLEAR!', '10개의 UI 파괴 퍼즐을 모두 클리어했습니다.');
+    };
   }
 
   loadStage(1);
